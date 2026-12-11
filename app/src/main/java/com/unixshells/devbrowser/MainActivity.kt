@@ -136,6 +136,12 @@ class MainActivity : AppCompatActivity(), TabListener {
 
     enum class DockMode { BOTTOM, RIGHT }
 
+    private var welcome: WelcomeSheet? = null
+    private val defaultBrowserLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (DefaultBrowser.isDefault(this)) toast("Loupe is now your default browser")
+        welcome?.render()
+    }
+
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
         fileCallback = null
@@ -228,7 +234,7 @@ class MainActivity : AppCompatActivity(), TabListener {
         urlFromIntent(intent)?.let { tabManager.createTab(it) }
         if (tabManager.tabCount == 0) {
             tabManager.createTab("about:blank")
-            urlBar.post { openPalette() }
+            urlBar.post { if (!showWelcomeOnce()) openPalette() }
         }
     }
 
@@ -976,6 +982,21 @@ class MainActivity : AppCompatActivity(), TabListener {
         }
     }
 
+    private fun requestDefaultBrowser() {
+        try {
+            defaultBrowserLauncher.launch(DefaultBrowser.intent(this))
+        } catch (e: Exception) {
+            toast("Change the default browser in Android settings, under Default apps")
+        }
+    }
+
+    /** Offers the default-browser role the first time Loupe opens with no tabs. */
+    private fun showWelcomeOnce(): Boolean {
+        if (prefs.getBoolean("welcome_shown", false)) return false
+        prefs.edit().putBoolean("welcome_shown", true).apply()
+        return WelcomeSheet(this) { requestDefaultBrowser() }.also { welcome = it }.show()
+    }
+
     private fun openExtensions() {
         val tabId = tabManager.activeTab?.id ?: -1
         ExtensionsSheet(this, extensions, currentUrl(), tabId) { pickExtension.launch(arrayOf("*/*")) }.apply {
@@ -1683,6 +1704,9 @@ class MainActivity : AppCompatActivity(), TabListener {
                     .setNegativeButton("Cancel", null).show()
             })
             add(PaletteAction("Extensions", "add-ons ublock adblock chrome web store") { openExtensions() })
+        if (!DefaultBrowser.isDefault(this@MainActivity)) {
+            add(PaletteAction("Set as default browser", "open links role") { requestDefaultBrowser() })
+        }
         add(PaletteAction("Settings", "preferences") { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) })
         }
     }

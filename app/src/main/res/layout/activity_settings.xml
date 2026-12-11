@@ -104,6 +104,15 @@
                 android:textColor="#E8EAED"
                 android:checked="false" />
 
+            <Button
+                android:id="@+id/btnDefaultBrowser"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:text="Set as default browser"
+                android:textColor="#E8EAED"
+                android:backgroundTint="#2A2E36"
+                android:layout_marginTop="8dp" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"

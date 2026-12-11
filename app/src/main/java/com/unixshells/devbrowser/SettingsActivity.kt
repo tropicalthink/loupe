@@ -9,6 +9,8 @@ import androidx.appcompat.app.AppCompatActivity
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
+    private val defaultBrowserLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { refreshDefaultBrowser() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -17,6 +19,16 @@ class SettingsActivity : AppCompatActivity() {
         prefs = getSharedPreferences("devbrowser_settings", Context.MODE_PRIVATE)
 
         setupViews()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshDefaultBrowser()
+    }
+
+    private fun refreshDefaultBrowser() {
+        findViewById<Button>(R.id.btnDefaultBrowser).text =
+            if (DefaultBrowser.isDefault(this)) "Loupe is your default browser" else "Set as default browser"
     }
 
     override fun onPause() {
@@ -64,6 +76,14 @@ class SettingsActivity : AppCompatActivity() {
         switchClearOnExit.isChecked = prefs.getBoolean("clear_on_exit", false)
         switchClearOnExit.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("clear_on_exit", checked).apply()
+        }
+
+        findViewById<Button>(R.id.btnDefaultBrowser).setOnClickListener {
+            try {
+                defaultBrowserLauncher.launch(DefaultBrowser.intent(this))
+            } catch (e: Exception) {
+                Toast.makeText(this, "Change the default browser in Android settings, under Default apps", Toast.LENGTH_LONG).show()
+            }
         }
 
         // Search engine
