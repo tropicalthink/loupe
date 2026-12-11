@@ -129,6 +129,29 @@ class PanelScreenshotTest {
             shot(inspector, "6-application")
             findText(inspector) { it == "IndexedDB" }?.performClick(); pump(800)
             shot(inspector, "7-application-idb")
+            inspector.show("timeline"); waitUntil { session.performance.samples.size >= 4 }; pump(300)
+            shot(inspector, "9-performance-monitor")
+            findText(inspector) { it == "Page load" }?.performClick()
+            waitUntil { session.performance.timings != null }
+            shot(inspector, "10-performance-load")
+            findText(inspector) { it == "CPU profile" }?.performClick(); pump(200)
+            session.performance.startProfile(); pump(200)
+            session.send("Runtime.evaluate", jsonOf("expression" to
+                "function renderChart(){var x=0;var end=performance.now()+250;while(performance.now()<end){x+=Math.sqrt(x+1)}return x} function onTick(){ return renderChart() } onTick()"))
+            pump(700)
+            session.performance.stopProfile()
+            waitUntil { session.performance.profile != null }
+            shot(inspector, "11-performance-profile")
+
+            inspector.show("heap-profiler"); waitUntil { session.memory.totalSize > 0 }
+            session.memory.takeSnapshot(); waitUntil(30000) { session.memory.snapshot != null }
+            session.send("Runtime.evaluate", jsonOf("expression" to
+                "class CartItem { constructor(i){ this.sku = 'sku-' + i; this.qty = i } } window.cart = Array.from({length: 4000}, (_, i) => new CartItem(i)); 1"))
+            pump(300)
+            session.memory.takeSnapshot(); waitUntil(30000) { session.memory.previous != null && !session.memory.taking }
+            findText(inspector) { it == "By growth" }?.performClick(); pump(400)
+            shot(inspector, "12-memory")
+
             val tls = TestPages.startServer(https = true)
             try {
                 session.send("Page.navigate", jsonOf("url" to "https://127.0.0.1:" + tls.port + "/demo"))

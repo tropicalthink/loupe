@@ -32,6 +32,8 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
     val debugger = DebuggerModel(this)
     val storage = StorageModel(this)
     val security = SecurityModel(this)
+    val performance = PerformanceModel(this)
+    val memory = MemoryModel(this)
 
     /** Lets other components (emulation, request overrides) see raw events. */
     fun onEvent(hook: (String, JSONObject) -> Unit) { eventHooks += hook }
@@ -51,7 +53,10 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
         network.enable()
     }
 
-    fun close() { client.close() }
+    fun close() { client.close(); memory.close() }
+
+    /** Runs [block] on the thread that owns the models. */
+    fun runOnUi(block: () -> Unit) = post(block)
 
     private fun dispatch(method: String, params: JSONObject) {
         if (method == "Page.frameNavigated") {
@@ -64,6 +69,7 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
                 dom.onNavigated()
                 storage.onNavigated()
                 security.onNavigated()
+                performance.onNavigated()
                 navigated.emit()
             }
         }
@@ -76,6 +82,7 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
             "Debugger" -> debugger.onEvent(method, params)
             "DOMStorage", "ServiceWorker" -> storage.onEvent(method, params)
             "Security" -> security.onEvent(method, params)
+            "HeapProfiler" -> memory.onEvent(method, params)
         }
         eventHooks.forEach { it(method, params) }
     }
