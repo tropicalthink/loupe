@@ -31,6 +31,8 @@ data class Tab(
     var favicon: Bitmap? = null,
     /** Set for restored tabs; loaded the first time the tab is shown. */
     var pendingUrl: String? = null,
+    /** Saved navigation state for a restored tab; applied instead of [pendingUrl] when usable. */
+    var pendingState: android.os.Bundle? = null,
     var progress: Int = 100,
     var loading: Boolean = false,
     val console: MutableList<ConsoleEntry> = mutableListOf(),
@@ -86,7 +88,8 @@ class TabManager(private val context: Context, private val listener: TabListener
 
     /**
      * Opens a tab. With [load] false the URL is only remembered and loads when the tab is
-     * first shown, so restoring many tabs stays fast.
+     * first shown, so restoring many tabs stays fast. [state] is a bundle from [saveState];
+     * it brings back the tab's back/forward history and is only used with [load] false.
      */
     fun createTab(url: String = "about:blank", load: Boolean = true, activate: Boolean = true,
                   index: Int = tabs.size): Tab {
@@ -98,7 +101,7 @@ class TabManager(private val context: Context, private val listener: TabListener
         tabs.add(at, tab)
         if (activeTabIndex >= at && activeTabIndex >= 0) activeTabIndex++
         onWebViewCreated?.invoke(tab)
-        if (load) webView.loadUrl(url) else tab.pendingUrl = url
+        if (load) webView.loadUrl(url) else { tab.pendingUrl = url; tab.pendingState = state }
         if (activate) switchToTab(at) else webView.onPause()
         listener.onTabListChanged()
         return tab
@@ -155,11 +158,21 @@ class TabManager(private val context: Context, private val listener: TabListener
         val tab = tabs[index]
         if (previous != null && previous !== tab) previous.webView.onPause()
         tab.webView.onResume()
-        tab.pendingUrl?.let {
+        tab.pendingUrl?.let { url ->
+            val state = tab.pendingState
             tab.pendingUrl = null
-            tab.webView.loadUrl(it)
+            tab.pendingState = null
+            // restoreState returns null when the bundle is unusable (e.g. after a WebView update).
+            if (state == null || tab.webView.restoreState(state) == null) tab.webView.loadUrl(url)
         }
         listener.onTabChanged(tab)
+    }
+
+    /** The tab's navigation state for [createTab], or null if it has none worth keeping. */
+    fun saveState(tab: Tab): android.os.Bundle? {
+        if (tab.pendingUrl != null) return tab.pendingState
+        val bundle = android.os.Bundle()
+        return bundle.takeIf { tab.webView.saveState(it) != null }
     }
 
     fun pauseAll() = tabs.forEach { it.webView.onPause() }

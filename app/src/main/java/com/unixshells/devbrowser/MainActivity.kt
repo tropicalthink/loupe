@@ -16,6 +16,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Process
@@ -1473,21 +1474,33 @@ class MainActivity : AppCompatActivity(), TabListener {
         val active = tabManager.activeTab
         val arr = JSONArray()
         var activeIndex = 0
+        // Navigation state holds form data and page history, so "clear on exit" keeps URLs only.
+        val keepState = !prefs.getBoolean("clear_on_exit", false)
+        val states = mutableListOf<SessionState.Entry>()
         tabManager.allTabs.filter { isRestorable(it.pendingUrl ?: it.url) }.forEachIndexed { i, t ->
             if (t == active) activeIndex = i
-            arr.put(JSONObject().put("url", t.pendingUrl ?: t.url).put("title", t.title))
+            val url = t.pendingUrl ?: t.url
+            arr.put(JSONObject().put("url", url).put("title", t.title))
+            if (keepState) states += SessionState.Entry(url, tabManager.saveState(t))
         }
         prefs.edit().putString("session_tabs", arr.toString()).putInt("session_active", activeIndex).apply()
+        if (keepState) SessionState.write(sessionStateFile(), Build.FINGERPRINT, states) else sessionStateFile().delete()
     }
+
+    private fun sessionStateFile() = java.io.File(filesDir, "session_state.bin")
 
     /** Recreates saved tabs; only the active one loads now, the rest load when opened. */
     private fun restoreSession() {
         val arr = try { JSONArray(prefs.getString("session_tabs", "[]")) } catch (e: Exception) { return }
         if (arr.length() == 0) return
         val active = prefs.getInt("session_active", 0).coerceIn(0, arr.length() - 1)
+        // The state file is written separately from the tab list; use it only if they line up.
+        val states = SessionState.read(sessionStateFile(), Build.FINGERPRINT).takeIf { it.size == arr.length() }
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            tabManager.createTab(o.getString("url"), load = false, activate = false).title =
+            val url = o.getString("url")
+            val state = states?.get(i)?.takeIf { it.url == url }?.state
+            tabManager.createTab(url, load = false, activate = false, state = state).title =
                 o.optString("title", "New Tab")
         }
         tabManager.switchToTab(active)
