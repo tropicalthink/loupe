@@ -1,6 +1,0 @@
-/* Touch tweaks for running DevTools on a phone. */
-html, body {
-  -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior: none;
-}

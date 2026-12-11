@@ -67,23 +67,12 @@ android {
 
 }
 
-// DevTools frontend is pre-built from Chromium source and checked into
-// app/src/main/assets/devtools_frontend/. To rebuild it:
-//   1. Build devtools-frontend in your Chromium checkout:
-//      autoninja -C out/Release third_party/devtools-frontend/src/front_end
-//   2. Copy the built files:
-//      ./scripts/copy-devtools.sh
-
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.webkit:webkit:1.9.0")
-
-    // NanoHTTPD for local HTTP server (serves DevTools frontend)
-    implementation("org.nanohttpd:nanohttpd:2.3.1")
-    implementation("org.nanohttpd:nanohttpd-websocket:2.3.1")
 
     // WebSocket client for the app's own CDP session (emulation, screenshots, overrides)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

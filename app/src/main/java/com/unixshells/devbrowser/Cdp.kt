@@ -96,14 +96,13 @@ object Cdp {
     }
 
     /**
-     * Picks the page target for the active tab: the visible WebView that isn't the
-     * DevTools frontend, preferring one whose URL matches [tabUrl].
+     * Picks the page target for the active tab: the visible WebView, preferring one whose
+     * URL matches [tabUrl].
      */
-    fun findActivePage(cdpPort: Int, tabUrl: String, devtoolsPort: Int): String? {
+    fun findActivePage(cdpPort: Int, tabUrl: String): String? {
         val pages = JSONArray(getJson("http://127.0.0.1:$cdpPort/json"))
         val all = (0 until pages.length()).map { pages.getJSONObject(it) }
             .filter { it.optString("type") == "page" }
-            .filter { !it.optString("url").contains(":$devtoolsPort/") }
         fun visible(o: JSONObject) = try {
             JSONObject(o.optString("description")).optBoolean("visible")
         } catch (e: Exception) { false }

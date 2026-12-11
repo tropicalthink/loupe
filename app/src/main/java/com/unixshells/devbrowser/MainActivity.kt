@@ -74,14 +74,12 @@ class MainActivity : AppCompatActivity(), TabListener {
         private const val TAG = "DevBrowser"
         private const val CDP_HTTP_PORT = 9222
         private const val CDP_WS_PORT = 9223
-        private const val DEVTOOLS_PORT = 9224
         private const val ACCENT = "#5AB0FF"
         private const val ICON = "#9AA0A6"
     }
 
     // Views
     private lateinit var browserContainer: FrameLayout
-    private lateinit var devtoolsWebView: WebView
     private lateinit var inspector: InspectorView
     private lateinit var urlBar: TextView
     private lateinit var urlPill: View
@@ -110,10 +108,10 @@ class MainActivity : AppCompatActivity(), TabListener {
         extensions.installFromUri(uri) { inst, err -> toast(inst?.let { "Added " + it.pkg.name } ?: ("Couldn't install: " + err)) }
     }
     private var cdpBridge: CDPBridge? = null
-    private var devToolsServer: DevToolsServer? = null
     private var isDevToolsVisible = false
     private var isDevToolsMaximized = false
-    private var remoteDevToolsUrl: String? = null
+    /** Set while DevTools is attached to a target on another machine instead of the active tab. */
+    private var remoteSession: InspectorSession? = null
     private var dockMode = DockMode.BOTTOM
     private var currentSplit = 0.5f
     private val closedTabs = ArrayDeque<String>()
@@ -130,7 +128,6 @@ class MainActivity : AppCompatActivity(), TabListener {
     private val sessions = HashMap<Int, InspectorSession>()
     private var connectingTab: Int? = null
     private val sessionCallbacks = mutableListOf<(InspectorSession) -> Unit>()
-    private var webPanel = false
     private var currentPanel = "elements"
     private val thumbs = HashMap<Int, Bitmap>()
 
@@ -214,7 +211,7 @@ class MainActivity : AppCompatActivity(), TabListener {
         tabManager = TabManager(this, this)
         tabManager.updateDesktopMode(prefs.getBoolean("desktop_mode_default", true), reload = false)
         setupExtensions()
-        setupDevToolsWebView()
+        setupInspector()
         setupToolbar()
         setupFindInPage()
         setupDividerDrag()
@@ -223,7 +220,7 @@ class MainActivity : AppCompatActivity(), TabListener {
         WebView.setWebContentsDebuggingEnabled(true)
         startServers()
 
-        devSession = DevSession(prefs, { cdpPort() }, DEVTOOLS_PORT) {
+        devSession = DevSession(prefs, { cdpPort() }) {
             (browserContainer.width / resources.displayMetrics.density).toInt()
         }
         watcher = ReloadWatcher { wv -> wv.reload(); toast("Files changed, reloaded") }
@@ -257,7 +254,6 @@ class MainActivity : AppCompatActivity(), TabListener {
 
     private fun findViews() {
         browserContainer = findViewById(R.id.browserContainer)
-        devtoolsWebView = findViewById(R.id.devtoolsWebView)
         urlBar = findViewById(R.id.urlBar)
         urlPill = findViewById(R.id.urlPill)
         securityIcon = findViewById(R.id.securityIcon)
@@ -301,10 +297,9 @@ class MainActivity : AppCompatActivity(), TabListener {
         watcher.watch(if (watchedTabId == tab.id) tab.webView else null)
         extEvent { tabActivated(tab.id) }
         devSession.attach(tab.webView.url ?: tab.url)
-        inspector.bind(sessions[tab.id]?.takeIf { !it.closed })
-        if (isDevToolsVisible && remoteDevToolsUrl == null) {
-            ensureSession()
-            if (webPanel) attachDevTools()
+        if (remoteSession == null) {
+            inspector.bind(sessions[tab.id]?.takeIf { !it.closed })
+            if (isDevToolsVisible) ensureSession()
         }
     }
 
@@ -354,7 +349,7 @@ class MainActivity : AppCompatActivity(), TabListener {
 
     override fun onLongPress(tab: Tab, hit: WebView.HitTestResult): Boolean {
         // With DevTools open, long-press is "inspect this".
-        if (isDevToolsVisible && remoteDevToolsUrl == null) {
+        if (isDevToolsVisible && remoteSession == null) {
             inspectAt(tab, lastTouchX, lastTouchY)
             return true
         }
@@ -522,7 +517,7 @@ class MainActivity : AppCompatActivity(), TabListener {
     }
 
     private fun devToolsFocused(): Boolean =
-        isDevToolsVisible && (devtoolsWebView.hasFocus() || inspector.hasFocus())
+        isDevToolsVisible && inspector.hasFocus()
 
     private fun stepTab(delta: Int) {
         val n = tabManager.tabCount
@@ -691,7 +686,7 @@ class MainActivity : AppCompatActivity(), TabListener {
                         if (callback != null) callback.onCustomViewHidden() else onHideFullscreen()
                     }
                     findBar.visibility == View.VISIBLE -> hideFindBar()
-                    isDevToolsVisible && !webPanel && inspector.back() -> {}
+                    isDevToolsVisible && inspector.back() -> {}
                     isDevToolsMaximized -> setDevToolsMaximized(false)
                     isDevToolsVisible -> hideDevTools()
                     wv?.canGoBack() == true -> wv.goBack()
@@ -1037,72 +1032,18 @@ class MainActivity : AppCompatActivity(), TabListener {
         "heap-profiler" to "Memory", "audit" to "Audit", "security" to "Security",
     )
     private val panelChipViews = mutableMapOf<String, TextView>()
-    private var devtoolsLoadedPageId: String? = null
-    private var devtoolsReady = false
-    private val pendingDevtoolsJs = mutableListOf<String>()
     private var splitAnimator: android.animation.ValueAnimator? = null
 
-    /** Callbacks from devbrowser_bridge.js running inside the DevTools frontend. */
-    private inner class DevToolsHost {
-        @JavascriptInterface fun onReady() = runOnUiThread {
-            devtoolsReady = true
-            pendingDevtoolsJs.forEach { devtoolsWebView.evaluateJavascript(it, null) }
-            pendingDevtoolsJs.clear()
-        }
-        @JavascriptInterface fun onPanel(id: String) = runOnUiThread { if (webPanel) highlightPanel(id) }
-        @JavascriptInterface fun onError(msg: String) = runOnUiThread {
-            if (msg.contains("no element")) toast("Nothing to inspect there") else Log.w(TAG, "DevTools bridge: $msg")
-        }
-    }
-
-    /** Runs bridge JS now, or as soon as the DevTools frontend has started. */
-    private fun devtoolsCall(js: String) {
-        if (devtoolsReady) devtoolsWebView.evaluateJavascript(js, null) else pendingDevtoolsJs += js
-    }
-
-    private fun loadDevTools(url: String, pageId: String?) {
-        devtoolsReady = false
-        devtoolsLoadedPageId = pageId
-        devtoolsWebView.loadUrl(url)
-    }
-
-    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    private fun setupDevToolsWebView() {
-        devtoolsWebView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            useWideViewPort = true
-            loadWithOverviewMode = false
-            setSupportZoom(false)
-            textZoom = 100
-            @Suppress("DEPRECATION")
-            allowUniversalAccessFromFileURLs = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-        }
-        // The frontend only ever loads from our own localhost server.
-        devtoolsWebView.addJavascriptInterface(DevToolsHost(), "DevBrowserHost")
-        devtoolsWebView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                // Links clicked inside DevTools (docs, resources) open as browser tabs.
-                val u = request.url.toString()
-                if (u.startsWith("http://localhost:$DEVTOOLS_PORT/")) return false
-                tabManager.createTab(u)
-                return true
-            }
-        }
-        devtoolsWebView.webChromeClient = object : WebChromeClient() {
-            override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean = true
-        }
-
+    private fun setupInspector() {
         inspector = InspectorView(this, object : InspectorHost {
             override fun showPanel(id: String) = openPanel(id)
             override fun openSource(url: String, line: Int) {
                 openPanel("sources")
                 inspector.sources().openUrl(url, line)
             }
-            override fun reloadPage() { tabManager.activeTab?.webView?.reload() }
+            override fun reloadPage() {
+                remoteSession?.send("Page.reload") ?: tabManager.activeTab?.webView?.reload()
+            }
             override fun openInNewTab(url: String) { tabManager.createTab(url) }
         })
         findViewById<FrameLayout>(R.id.inspectorHost).addView(inspector,
@@ -1144,30 +1085,18 @@ class MainActivity : AppCompatActivity(), TabListener {
         val id = when (rawId) { "resources" -> "application"; "lighthouse" -> "audit"; else -> rawId }
         currentPanel = id
         if (!isDevToolsVisible) { showDevTools(); return }
-        highlightPanel(id)
-        if (id in InspectorView.PANELS && remoteDevToolsUrl == null) {
-            webPanel = false
-            devtoolsWebView.visibility = View.GONE
-            inspector.visibility = View.VISIBLE
-            inspector.show(id)
-            inspector.setActive(true)
-            ensureSession()
-        } else {
-            showWebPanel()
-            if (remoteDevToolsUrl == null) attachDevTools()
-            devtoolsCall("devbrowser.showPanel(" + JSONObject.quote(if (id == "application") "resources" else id) + ")")
-        }
+        highlightPanel(if (id in InspectorView.PANELS) id else "elements")
+        inspector.show(if (id in InspectorView.PANELS) id else "elements")
+        inspector.setActive(true)
+        ensureSession()
     }
 
-    private fun showWebPanel() {
-        webPanel = true
-        inspector.setActive(false)
-        inspector.visibility = View.GONE
-        devtoolsWebView.visibility = View.VISIBLE
-    }
-
-    /** Connects the native inspector to the active tab (once per tab), then runs [cb]. */
+    /**
+     * Connects the native inspector to the active tab (once per tab), then runs [cb]. While a
+     * remote target is attached, that session is used instead.
+     */
     private fun ensureSession(cb: ((InspectorSession) -> Unit)? = null) {
+        remoteSession?.let { s -> inspector.bind(s); cb?.invoke(s); return }
         val tab = tabManager.activeTab ?: return
         sessions[tab.id]?.takeIf { !it.closed }?.let { s -> inspector.bind(s); cb?.invoke(s); return }
         if (cb != null) sessionCallbacks += cb
@@ -1178,7 +1107,7 @@ class MainActivity : AppCompatActivity(), TabListener {
         Thread {
             var pageId: String? = null
             for (attempt in 0 until 8) {
-                pageId = try { Cdp.findActivePage(port, tabUrl, DEVTOOLS_PORT) } catch (e: Exception) { null }
+                pageId = try { Cdp.findActivePage(port, tabUrl) } catch (e: Exception) { null }
                 if (pageId != null) break
                 Thread.sleep(250)
             }
@@ -1186,7 +1115,7 @@ class MainActivity : AppCompatActivity(), TabListener {
                 connectingTab = null
                 val cbs = sessionCallbacks.toList()
                 sessionCallbacks.clear()
-                if (pageId == null || tabManager.activeTab?.id != tab.id) {
+                if (pageId == null || tabManager.activeTab?.id != tab.id || remoteSession != null) {
                     if (pageId == null) Log.w(TAG, "No inspectable page for ${tab.url}")
                     return@runOnUiThread
                 }
@@ -1194,7 +1123,7 @@ class MainActivity : AppCompatActivity(), TabListener {
                 s.closedSignal.add {
                     if (sessions[tab.id] === s) {
                         sessions.remove(tab.id)
-                        if (tabManager.activeTab?.id == tab.id) inspector.bind(null)
+                        if (tabManager.activeTab?.id == tab.id && remoteSession == null) inspector.bind(null)
                     }
                 }
                 s.start()
@@ -1206,7 +1135,6 @@ class MainActivity : AppCompatActivity(), TabListener {
     }
 
     private fun startElementPicker() {
-        if (remoteDevToolsUrl != null) { devtoolsCall("devbrowser.pick()"); return }
         openPanel("elements")
         if (isDevToolsMaximized) setDevToolsMaximized(false)
         ensureSession { it.dom.startPicker() }
@@ -1311,9 +1239,6 @@ class MainActivity : AppCompatActivity(), TabListener {
     private fun startServers() {
         val remote = if (prefs.getBoolean("remote_debugging", false)) CDPBridge.tailscaleAddress() else null
         cdpBridge = CDPBridge(cdpPort(), prefs.getInt("cdp_ws_port", CDP_WS_PORT), remote).apply { start(Process.myPid()) }
-        devToolsServer = DevToolsServer(this, DEVTOOLS_PORT).apply {
-            try { start() } catch (e: Exception) { Log.e(TAG, "DevTools server failed: ${e.message}") }
-        }
         if (prefs.getBoolean("remote_debugging", false) && remote == null) {
             toast("Remote debugging: Tailscale isn't connected")
         }
@@ -1332,46 +1257,12 @@ class MainActivity : AppCompatActivity(), TabListener {
         isDevToolsVisible = true
         btnDevTools.setColorFilter(Color.parseColor(ACCENT))
         animateSplit(1f, prefs.getFloat(splitPrefKey(), 0.5f))
-        val remote = remoteDevToolsUrl
-        if (remote != null) {
-            showWebPanel()
-            if (devtoolsLoadedPageId != "remote:$remote") loadDevTools(remote, "remote:$remote")
-        } else {
-            openPanel(currentPanel)
-        }
+        openPanel(currentPanel)
     }
 
-    private fun devtoolsBase() =
-        "http://localhost:$DEVTOOLS_PORT${devToolsServer?.versionPrefix ?: ""}"
-
-    /**
-     * Points the DevTools frontend at the active tab. Keeps the loaded frontend (and its
-     * console, network log and selection) when it is already attached to that page.
-     */
-    private fun attachDevTools(force: Boolean = false) {
-        val port = cdpPort()
-        val tabUrl = tabManager.activeTab?.webView?.url ?: currentUrl()
-        val uiScale = prefs.getFloat("devtools_ui_scale", 1f)
-        Thread {
-            var pageId: String? = null
-            for (attempt in 0 until 6) {
-                pageId = try { Cdp.findActivePage(port, tabUrl, DEVTOOLS_PORT) } catch (e: Exception) { null }
-                if (pageId != null) break
-                Thread.sleep(250)
-            }
-            val ws = if (pageId != null) "127.0.0.1:$port/devtools/page/$pageId" else "127.0.0.1:$port"
-            val url = "${devtoolsBase()}/devtools_app.html?ws=$ws&ui_scale=$uiScale"
-            runOnUiThread {
-                if (remoteDevToolsUrl != null) return@runOnUiThread
-                if (force || pageId == null || pageId != devtoolsLoadedPageId) loadDevTools(url, pageId)
-            }
-        }.start()
-    }
-
-    /** Loads DevTools in the background so the first open is instant. */
     /** Connects the native inspector early so console and network history are there on first open. */
     private fun preloadDevTools() {
-        if (remoteDevToolsUrl == null) ensureSession()
+        ensureSession()
     }
 
     private fun hideDevTools() {
@@ -1386,11 +1277,11 @@ class MainActivity : AppCompatActivity(), TabListener {
             pane.visibility = View.GONE
             applySplit(1f)
             contentLayout.orientation = LinearLayout.VERTICAL
-            if (remoteDevToolsUrl != null) {
-                // A remote session isn't tied to a tab; drop it so the next open shows the page.
-                remoteDevToolsUrl = null
-                devtoolsLoadedPageId = null
-                devtoolsWebView.loadUrl("about:blank")
+            // A remote session isn't tied to a tab; drop it so the next open shows the page.
+            remoteSession?.let { s ->
+                remoteSession = null
+                s.close()
+                inspector.bind(sessions[tabManager.activeTab?.id]?.takeIf { !it.closed })
             }
         }
     }
@@ -1439,8 +1330,8 @@ class MainActivity : AppCompatActivity(), TabListener {
                         }.toTypedArray()) { _, i ->
                             val t = targets[i]
                             val path = Uri.parse(t.getString("webSocketDebuggerUrl")).path ?: ""
-                            val app = if (t.optString("type") == "node") "js_app.html" else "devtools_app.html"
-                            openRemoteDevTools("${devtoolsBase()}/$app?ws=$ip:$port$path")
+                            openRemoteSession("ws://$ip:$port$path", t.optString("type") == "node",
+                                t.optString("title").ifBlank { target })
                         }
                         .show()
                 }
@@ -1450,10 +1341,26 @@ class MainActivity : AppCompatActivity(), TabListener {
         }.start()
     }
 
-    private fun openRemoteDevTools(url: String) {
-        remoteDevToolsUrl = url
-        if (isDevToolsVisible) loadDevTools(url, "remote:$url") else showDevTools()
+    /** Points the native panels at a target on another machine until DevTools is closed. */
+    private fun openRemoteSession(wsUrl: String, node: Boolean, label: String) {
+        remoteSession?.let { old -> remoteSession = null; old.close() }
+        val s = InspectorSession(wsUrl) { block -> runOnUiThread { block() } }
+        s.closedSignal.add {
+            if (remoteSession === s) {
+                remoteSession = null
+                toast("Remote target disconnected")
+                inspector.bind(sessions[tabManager.activeTab?.id]?.takeIf { !it.closed })
+                if (isDevToolsVisible) ensureSession()
+            }
+        }
+        s.start()
+        remoteSession = s
+        inspector.bind(s)
+        // Node has no page, so its DOM, network and audit panels stay empty; start where it has something.
+        if (node) currentPanel = "console"
+        if (isDevToolsVisible) openPanel(currentPanel) else showDevTools()
         setDevToolsMaximized(true)
+        toast("Inspecting $label")
     }
 
     private fun showRemoteDebugAddress() {
@@ -1682,20 +1589,12 @@ class MainActivity : AppCompatActivity(), TabListener {
                 if (!isDevToolsVisible) showDevTools()
                 setDevToolsMaximized(!isDevToolsMaximized)
             })
-            for ((label, scale) in listOf("normal" to 1f, "large" to 1.15f, "extra large" to 1.3f)) {
-                add(PaletteAction("DevTools size: $label", "zoom scale ui text bigger smaller") {
-                    prefs.edit().putFloat("devtools_ui_scale", scale).apply()
-                    if (!isDevToolsVisible) showDevTools()
-                    if (remoteDevToolsUrl == null) attachDevTools(force = true)
-                })
-            }
             add(PaletteAction("Dock DevTools to bottom") { setDock(DockMode.BOTTOM) })
             add(PaletteAction("Dock DevTools to right") { setDock(DockMode.RIGHT) })
-            add(PaletteAction("Reconnect DevTools", "restart frontend reload reconnect") {
+            add(PaletteAction("Reconnect DevTools", "restart reload reconnect") {
                 tabManager.activeTab?.let { sessions.remove(it.id)?.close() }
-                inspector.bind(null)
+                if (remoteSession == null) inspector.bind(null)
                 if (!isDevToolsVisible) showDevTools() else ensureSession()
-                if (webPanel && remoteDevToolsUrl == null) attachDevTools(force = true)
             })
             for ((id, label) in panels) {
                 add(PaletteAction("DevTools: $label", "panel open show $id") { openPanel(id) })
@@ -1867,9 +1766,8 @@ class MainActivity : AppCompatActivity(), TabListener {
         watcher.watch(null)
         devSession.close()
         sessions.values.forEach { it.close() }
+        remoteSession?.let { s -> remoteSession = null; s.close() }
         cdpBridge?.stop()
-        devToolsServer?.stop()
-        devtoolsWebView.destroy()
         tabManager.destroyAll()
         if (prefs.getBoolean("clear_on_exit", false)) {
             CookieManager.getInstance().removeAllCookies(null)

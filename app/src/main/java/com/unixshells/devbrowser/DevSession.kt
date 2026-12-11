@@ -75,7 +75,6 @@ data class DevState(
 class DevSession(
     private val prefs: SharedPreferences,
     private val cdpPort: () -> Int,
-    private val devtoolsPort: Int,
     private val viewWidthDp: () -> Int,
 ) {
     companion object {
@@ -138,7 +137,7 @@ class DevSession(
         var id: String? = null
         for (attempt in 0 until 5) {
             id = try {
-                Cdp.findActivePage(cdpPort(), tabUrl, devtoolsPort)
+                Cdp.findActivePage(cdpPort(), tabUrl)
             } catch (e: Exception) {
                 Log.e(TAG, "Target lookup failed: ${e.message}")
                 null

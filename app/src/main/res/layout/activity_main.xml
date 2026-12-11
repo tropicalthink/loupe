@@ -113,18 +113,11 @@
                 android:layout_height="0dp"
                 android:layout_weight="1">
 
-                <!-- Native panels (Elements, Console, Network, Sources, Application) -->
+                <!-- The native DevTools panels -->
                 <FrameLayout
                     android:id="@+id/inspectorHost"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
-
-                <!-- Web DevTools for Performance, Memory, Lighthouse, Security and remote targets -->
-                <WebView
-                    android:id="@+id/devtoolsWebView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>

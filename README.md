@@ -64,17 +64,13 @@ No laptop, no ADB, no root, no external machine required.
   local WebSocket (`Cdp.kt`).
 - A local proxy (`CDPBridge.kt`) exposes the WebViews over HTTP/WebSocket, so desktop
   Chrome can attach.
-- `DevToolsServer.kt` serves the bundled Chromium DevTools frontend for the panels that
-  are not native.
 - `ext/` is the extension runtime: manifest handling, content scripts, background pages,
   storage, tabs, runtime messaging and declarativeNetRequest.
 - `PrivateActivity` runs in `:private` with `WebView.setDataDirectorySuffix("private")`.
 
 ## Build
 
-Requirements: JDK 17 and Android SDK (API 35). The DevTools frontend is prebuilt in
-`app/src/main/assets/devtools_frontend/`; rebuild it with `./scripts/copy-devtools.sh`
-if you change Chromium versions.
+Requirements: JDK 17 and Android SDK (API 35).
 
 ```sh
 # If java is not on PATH, use Android Studio's bundled JBR:
@@ -118,13 +114,12 @@ Inspector tests drive a real headless Chromium when one is installed and skip ot
 
 - Private mode has no DevTools or extensions (separate process).
 - WebView does not expose WebUSB, WebSerial or WebBluetooth.
-- Some desktop-only DevTools panels depend on features the Android WebView protocol
-  does not implement.
+- DevTools is Loupe's own: there is no flame chart, retainer tree or Lighthouse. For those,
+  attach desktop Chrome with remote debugging.
 
 ## License
 
-MIT. See [NOTICE](NOTICE) for third-party licenses (Chromium DevTools, NanoHTTPD,
-AndroidX).
+MIT. See [NOTICE](NOTICE) for third-party licenses.
 
 ## By
 
