@@ -1,90 +1,90 @@
 # Loupe
 
-A developer browser for Android, by Unix Shells.
+A developer browser for Android. Loupe is a daily browser with its own DevTools built in:
+Elements, Console, Network, Sources, Application, Performance, Memory, Security and Audit,
+all native and laid out for touch. No laptop, no ADB and no root.
 
-Loupe gives you real browser DevTools on your phone: native Elements, Console, Network,
-Sources, Application, Performance, Memory, Security and Audit panels. Everything runs
-on-device.
-No laptop, no ADB, no root, no external machine required.
+<p>
+  <img src="docs/screenshots/elements.png" width="24%" alt="Elements panel">
+  <img src="docs/screenshots/network.png" width="24%" alt="Network panel">
+  <img src="docs/screenshots/performance.png" width="24%" alt="Performance panel">
+  <img src="docs/screenshots/audit.png" width="24%" alt="Audit panel">
+</p>
 
-## What it does
+Version 0.4.0, Android 14 and later. The app uses the system WebView.
 
-**Browsing**
-- Multiple tabs with page previews, search, reordering and close-all
+## Features
+
+### Browser
+
+- Tabs with previews, search and reordering; they come back after a restart with their
+  back/forward history
 - Omnibox over tabs, history, bookmarks, dev servers and commands
-- History and bookmarks manager with JSON import/export
-- Native downloads manager with live progress
-- Print or export any page as PDF
-- Friendly offline/error page with retry
-- Fullscreen video, camera/microphone/geolocation permissions, HTTP auth, self-signed
-  certificate proceed flow, file uploads
-- Private window in an isolated process and WebView data directory, cleared on exit
-- Desktop/mobile user agent, custom user agent, text zoom, find in page
-- Built-in ad and tracker blocking from a downloaded hosts list, with a per-site off switch
-- Offers to become the default browser on first run
-- Restores tabs with their back/forward history
-- Block images, block third-party cookies, clear cookies and storage on exit
-- Configurable search engine, including a custom `%s` template
+- Ad and tracker blocking, with a per-site off switch
+- History, bookmarks (JSON import/export) and downloads managers
+- Private window in its own process and data directory, cleared on exit, no screenshots
+- Desktop/mobile and custom user agents, text zoom, find in page, print to PDF
+- Site permissions, HTTP auth, file uploads, fullscreen video, a proceed flow for
+  self-signed certificates
+- Block images and third-party cookies, clear data on exit, configurable search engine
+- Can be set as the default browser
 
-**Developer tools**
-- Inspect elements, edit HTML/CSS, box model, highlight and element picker
-- Console with object inspection, autocomplete and live expressions
-- Network log with headers, bodies, timings, WebSocket frames, copy as cURL/fetch,
-  replay and HAR-ish export
-- Sources, pretty printing, source maps and breakpoint debugging
-- Security panel: certificate, TLS parameters and every origin the page loads from
-- Performance panel: live CPU, heap, DOM and layout counters, web vitals and load timings,
-  and a JS CPU profiler that lists functions by self time
-- Audit panel: reloads the page and scores performance, best practices, accessibility and
-  SEO from real measurements on the device, listing what to fix (Loupe's own checks, not
-  Lighthouse)
-- Memory panel: heap usage, garbage collection, and heap snapshots grouped by class with
-  growth between two snapshots and a detached DOM node count
-- Application panel: localStorage, sessionStorage, cookies, IndexedDB, Cache Storage,
-  service workers, clear origin data
-- Device presets, dark mode, reduced motion, CPU and network throttling, cache disable,
-  blocked URLs, extra headers, request redirect/override rules
-- Remote debugging over Tailscale or `adb forward` for Chrome DevTools on another machine
+### DevTools
+
+| Panel | What it does |
+| --- | --- |
+| Elements | DOM tree, HTML and CSS editing, box model, element picker (or long-press the page) |
+| Console | Object inspection, autocomplete, live expressions |
+| Network | Headers, bodies, timings, WebSocket frames, copy as cURL/fetch, replay, export |
+| Sources | Pretty printing, source maps, breakpoints and stepping |
+| Application | localStorage, sessionStorage, cookies, IndexedDB, Cache Storage, service workers |
+| Performance | Live CPU, heap, DOM and layout counters, web vitals and load timings, JS CPU profiler |
+| Memory | Heap usage, garbage collection, heap snapshots by class with growth between two snapshots |
+| Security | Certificate, TLS parameters and every origin the page loads from |
+| Audit | Reloads the page and scores performance, best practices, accessibility and SEO |
+
+Also: device presets, dark mode and reduced-motion emulation, CPU and network throttling,
+cache disable, blocked URLs, extra headers, and request redirect/override rules.
+
+### For development on a phone
+
+- Inspect a remote target (`node --inspect`, Chrome on another machine) in the same panels
+- Let desktop Chrome debug this phone's tabs over Tailscale or `adb forward`
 - Auto-reload when local files change
 - Termux integration: run shell commands from the omnibox with `$ command`
-- Chrome extension host (MV3-ish) with a Web Store install flow
-
-**Private window**
-- Runs in a dedicated `:private` process and a separate WebView data directory
-- Cookies, storage, cache, form data and auth are cleared on launch and exit
-- `FLAG_SECURE`: no screenshots or recents previews
-- No DevTools or extensions inside private mode by design; use "Open in normal browser"
-  when you need to debug
-
-## Architecture
-
-- `MainActivity` hosts browser tabs and the native inspector panels.
-- `TabManager` owns WebViews, sessions, permissions, popups and downloads.
-- `inspector/` is a native DevTools client using the Chrome DevTools Protocol over a
-  local WebSocket (`Cdp.kt`).
-- A local proxy (`CDPBridge.kt`) exposes the WebViews over HTTP/WebSocket, so desktop
-  Chrome can attach.
-- `ext/` is the extension runtime: manifest handling, content scripts, background pages,
-  storage, tabs, runtime messaging and declarativeNetRequest.
-- `PrivateActivity` runs in `:private` with `WebView.setDataDirectorySuffix("private")`.
+- Chrome extension host (a subset of Manifest V3) with a Web Store install flow
 
 ## Build
 
-Requirements: JDK 17 and Android SDK (API 35).
+Requirements: JDK 17 and the Android SDK (API 35).
 
 ```sh
-# If java is not on PATH, use Android Studio's bundled JBR:
-export JAVA_HOME="$HOME/android-studio/jbr"
-export PATH="$JAVA_HOME/bin:$PATH"
-
-./gradlew :app:assembleDebug
-# app/build/outputs/apk/debug/app-debug.apk
-
+./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:testDebugUnitTest
 ```
 
-Inspector tests drive a real headless Chromium when one is installed and skip otherwise.
-`PanelScreenshotTest` renders each native panel to `app/build/screens/` on the JVM.
+If `java` is not on your PATH, point `JAVA_HOME` at Android Studio's JBR first.
+
+The inspector tests drive a real headless Chromium at `/usr/bin/chromium` and skip when it
+is not installed. `PanelScreenshotTest` renders every panel to `app/build/screens/` on the
+JVM, so no emulator is needed to see a UI change.
+
+Release builds are signed from a `key.properties` file in the project root (git-ignored)
+and fall back to the debug key without one.
+
+## How it works
+
+- `MainActivity` hosts the tabs and the DevTools pane; `TabManager` owns the WebViews.
+- `CDPBridge.kt` proxies the WebView's DevTools socket to a local port. The same port is
+  what desktop Chrome attaches to.
+- `inspector/` is the DevTools client: one Chrome DevTools Protocol WebSocket per tab
+  (`Cdp.kt`, `InspectorSession`), a model per domain, and a panel per model in
+  `inspector/ui/`.
+- `AdBlock.kt` downloads a hosts list on first run, refreshes it weekly, and blocks
+  matching third-party requests.
+- `ext/` is the extension runtime: manifests, content scripts, background pages, storage,
+  tabs, runtime messaging and declarativeNetRequest.
+- `PrivateActivity` runs in the `:private` process with its own WebView data directory.
 
 ## Keyboard shortcuts
 
@@ -94,33 +94,31 @@ Inspector tests drive a real headless Chromium when one is installed and skip ot
 | `Ctrl+Shift+N` | New private window |
 | `Ctrl+W` | Close tab |
 | `Ctrl+Shift+T` | Reopen closed tab |
-| `Ctrl+L` / `Ctrl+K` | Omnibox |
-| `Ctrl+R` / `F5` | Reload |
-| `Ctrl+Shift+R` | Hard reload |
-| `Ctrl+F` | Find in page |
-| `Ctrl+Shift+I` / `F12` | Toggle DevTools |
-| `Ctrl+Shift+C` | Inspect element |
-| `Ctrl+Shift+P` | Command palette |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next/previous tab |
 | `Ctrl+1` … `Ctrl+9` | Switch tab |
+| `Ctrl+L` / `Ctrl+K` | Omnibox |
+| `Ctrl+Shift+P` | Command palette |
+| `Ctrl+R` / `F5` | Reload |
+| `Ctrl+Shift+R` | Hard reload |
+| `Alt+Left` / `Alt+Right` | Back/forward |
+| `Ctrl+F` | Find in page |
+| `Ctrl+±` / `Ctrl+0` | Text zoom |
+| `Ctrl+Shift+I` / `F12` | Toggle DevTools |
+| `Ctrl+Shift+C` | Inspect element |
+| `Ctrl+D` | Bookmark page |
 | `Ctrl+H` | History |
 | `Ctrl+Shift+O` | Bookmarks |
 | `Ctrl+J` | Downloads |
-| `Ctrl+D` | Bookmark page |
-| `Alt+Left` / `Alt+Right` | Back/forward |
-| `Ctrl+±` / `Ctrl+0` | Text zoom |
 
 ## Limitations
 
-- Private mode has no DevTools or extensions (separate process).
-- WebView does not expose WebUSB, WebSerial or WebBluetooth.
-- DevTools is Loupe's own: there is no flame chart, retainer tree or Lighthouse. For those,
-  attach desktop Chrome with remote debugging.
+- The private window has no DevTools or extensions.
+- The system WebView has no WebUSB, WebSerial or WebBluetooth.
+- The panels are Loupe's own, so there is no flame chart, heap retainer tree or Lighthouse,
+  and Audit scores are not comparable with Lighthouse's. For those, attach desktop Chrome.
+- The ad-block list needs one download before it blocks anything.
 
-## License
+## Credits and license
 
-MIT. See [NOTICE](NOTICE) for third-party licenses.
-
-## By
-
-Unix Shells
+Loupe is a fork of [Developer Tools Browser](https://github.com/unixshells/developer-tools)
+by Unix Shells. MIT licensed; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
