@@ -229,6 +229,7 @@ class MainActivity : AppCompatActivity(), TabListener {
         watcher = ReloadWatcher { wv -> wv.reload(); toast("Files changed, reloaded") }
         updateDevControlsIcon()
 
+        AdBlock.init(this)
         applySettings()
         restoreSession()
         urlFromIntent(intent)?.let { tabManager.createTab(it) }
@@ -673,6 +674,8 @@ class MainActivity : AppCompatActivity(), TabListener {
             store = store,
             url = url,
             title = tabManager.activeTab?.title.orEmpty(),
+            blockedAds = tabManager.activeTab?.webView?.let { AdBlock.blockedCount(it) } ?: 0,
+            onReload = { tabManager.activeTab?.webView?.reload() },
             onClearData = { clearSiteData(url) },
             onViewSource = { viewPageSource() },
         ).show()
@@ -976,7 +979,7 @@ class MainActivity : AppCompatActivity(), TabListener {
         if (!extensions.supported) return "Needs a newer Android System WebView"
         val on = extensions.host.installed().filter { it.enabled }
         return when {
-            on.isEmpty() -> "Block ads with uBlock Origin Lite, and more"
+            on.isEmpty() -> "Run Chrome extensions"
             on.size == 1 -> on[0].pkg.name
             else -> on.size.toString() + " on: " + on.joinToString(", ") { it.pkg.shortName }
         }
@@ -1838,6 +1841,7 @@ class MainActivity : AppCompatActivity(), TabListener {
         tabManager.textZoom = zoom
         tabManager.customUserAgent = prefs.getString("custom_user_agent", "") ?: ""
         tabManager.applyUserAgent()
+        AdBlock.enabled = prefs.getBoolean("block_ads", true)
         UrlInput.configure(
             prefs.getString("search_engine", "google") ?: "google",
             prefs.getString("search_engine_custom", "") ?: "",

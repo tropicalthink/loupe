@@ -59,6 +59,25 @@ class SettingsActivity : AppCompatActivity() {
             prefs.edit().putBoolean("desktop_mode_default", checked).apply()
         }
 
+        val adStatus = findViewById<TextView>(R.id.adBlockStatus)
+        AdBlock.init(this)
+        adStatus.text = AdBlock.status()
+        adStatus.setOnClickListener {
+            adStatus.text = "Downloading the blocklist…"
+            AdBlock.updateNow { err ->
+                runOnUiThread {
+                    if (err != null) Toast.makeText(this, "Couldn't update: $err", Toast.LENGTH_LONG).show()
+                    adStatus.text = AdBlock.status()
+                }
+            }
+        }
+        val switchAds = findViewById<Switch>(R.id.switchBlockAds)
+        switchAds.isChecked = prefs.getBoolean("block_ads", true)
+        switchAds.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("block_ads", checked).apply()
+            AdBlock.enabled = checked
+        }
+
         // Block images
         val switchImages = findViewById<Switch>(R.id.switchBlockImages)
         switchImages.isChecked = prefs.getBoolean("block_images", false)

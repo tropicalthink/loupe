@@ -81,6 +81,22 @@
                 android:checked="false" />
 
             <Switch
+                android:id="@+id/switchBlockAds"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Block ads and trackers"
+                android:textColor="#E8EAED"
+                android:checked="true" />
+
+            <TextView
+                android:id="@+id/adBlockStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#6B7078"
+                android:textSize="12sp"
+                android:paddingBottom="8dp" />
+
+            <Switch
                 android:id="@+id/switchBlockImages"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"

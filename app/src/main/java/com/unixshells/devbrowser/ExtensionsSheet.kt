@@ -56,7 +56,7 @@ class ExtensionsSheet(
             list.addView(card("Add this extension", "Install the extension on this Chrome Web Store page", "Add") { install(storeId, "this extension") })
         }
         if (Extensions.UBO_LITE !in ids && busy == null) {
-            list.addView(card("uBlock Origin Lite", "Blocks ads, trackers and malware. Fast and light. Recommended.", "Install") {
+            list.addView(card("uBlock Origin Lite", "Adds cosmetic filtering on top of Loupe's built-in ad blocking.", "Install") {
                 install(Extensions.UBO_LITE, "uBlock Origin Lite")
             })
         }

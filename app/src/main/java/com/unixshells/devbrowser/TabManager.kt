@@ -92,7 +92,7 @@ class TabManager(private val context: Context, private val listener: TabListener
      * it brings back the tab's back/forward history and is only used with [load] false.
      */
     fun createTab(url: String = "about:blank", load: Boolean = true, activate: Boolean = true,
-                  index: Int = tabs.size): Tab {
+                  index: Int = tabs.size, state: android.os.Bundle? = null): Tab {
         // Page WebViews follow the system light/dark setting; the app chrome is always dark.
         val webView = WebView(android.view.ContextThemeWrapper(context, R.style.Theme_DevBrowser_Page))
         configureWebView(webView)
@@ -222,6 +222,7 @@ class TabManager(private val context: Context, private val listener: TabListener
                     tab.url = url
                     tab.loading = true
                     tab.console.clear()
+                    AdBlock.pageStarted(view, url)
                     listener.onPageStarted(tab)
                 }
             }
@@ -244,7 +245,8 @@ class TabManager(private val context: Context, private val listener: TabListener
                 }
             }
 
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = interceptor?.invoke(view, request)
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
+                AdBlock.intercept(view, request) ?: interceptor?.invoke(view, request)
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame == false) return

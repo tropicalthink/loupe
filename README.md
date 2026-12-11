@@ -20,6 +20,9 @@ No laptop, no ADB, no root, no external machine required.
   certificate proceed flow, file uploads
 - Private window in an isolated process and WebView data directory, cleared on exit
 - Desktop/mobile user agent, custom user agent, text zoom, find in page
+- Built-in ad and tracker blocking from a downloaded hosts list, with a per-site off switch
+- Offers to become the default browser on first run
+- Restores tabs with their back/forward history
 - Block images, block third-party cookies, clear cookies and storage on exit
 - Configurable search engine, including a custom `%s` template
 

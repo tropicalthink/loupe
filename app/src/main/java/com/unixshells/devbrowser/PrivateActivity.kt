@@ -229,8 +229,13 @@ class PrivateActivity : AppCompatActivity() {
             }
         })
 
+        AdBlock.init(this, update = false)
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
+                AdBlock.intercept(view, request)
+
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                AdBlock.pageStarted(view, url)
                 loading = true
                 render(url)
                 updateProgress(0)

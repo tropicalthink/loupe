@@ -24,6 +24,8 @@ class SiteInfo(
     private val store: Store,
     private val url: String,
     private val title: String,
+    private val blockedAds: Int,
+    private val onReload: () -> Unit,
     private val onClearData: () -> Unit,
     private val onViewSource: () -> Unit,
 ) {
@@ -94,6 +96,14 @@ class SiteInfo(
             } else {
                 store.addDevServer(origin, title)
                 ctx.toast("Saved $origin")
+            }
+        }
+        if (AdBlock.enabled) {
+            val off = AdBlock.isAllowed(host)
+            row(R.drawable.ic_block, if (off) "Ad blocking is off for this site" else "Ad blocking is on",
+                if (off) "Tap to turn it back on" else "$blockedAds blocked on this page · tap to turn off for $host") {
+                AdBlock.setAllowed(host, !off)
+                onReload()
             }
         }
         row(R.drawable.ic_braces, "View page source") { onViewSource() }
