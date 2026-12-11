@@ -3,8 +3,8 @@
 A developer browser for Android, by Unix Shells.
 
 Loupe gives you real browser DevTools on your phone: native Elements, Console, Network,
-Sources, Application, Performance, Memory and Security panels, plus the Chromium DevTools
-frontend for Lighthouse. Everything runs on-device.
+Sources, Application, Performance, Memory, Security and Audit panels. Everything runs
+on-device.
 No laptop, no ADB, no root, no external machine required.
 
 ## What it does
@@ -35,6 +35,9 @@ No laptop, no ADB, no root, no external machine required.
 - Security panel: certificate, TLS parameters and every origin the page loads from
 - Performance panel: live CPU, heap, DOM and layout counters, web vitals and load timings,
   and a JS CPU profiler that lists functions by self time
+- Audit panel: reloads the page and scores performance, best practices, accessibility and
+  SEO from real measurements on the device, listing what to fix (Loupe's own checks, not
+  Lighthouse)
 - Memory panel: heap usage, garbage collection, and heap snapshots grouped by class with
   growth between two snapshots and a detached DOM node count
 - Application panel: localStorage, sessionStorage, cookies, IndexedDB, Cache Storage,

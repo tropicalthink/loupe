@@ -172,14 +172,16 @@ class PerformanceModel(private val session: InspectorSession) {
         }
     }
 
-    fun loadTimings() {
+    /** Reads the load milestones from the page; [done] runs whether or not it reported any. */
+    fun loadTimings(done: (() -> Unit)? = null) {
         session.send("Runtime.evaluate", jsonOf("expression" to TIMINGS_JS, "awaitPromise" to true, "returnByValue" to true)) { r ->
-            val json = r.result().obj("result")?.str("value") ?: return@send
-            val o = try { JSONObject(json) } catch (e: Exception) { return@send }
+            val json = r.result().obj("result")?.str("value")
+            val o = try { JSONObject(json ?: "") } catch (e: Exception) { done?.invoke(); return@send }
             fun num(k: String) = if (o.isNull(k)) null else o.optDouble(k).takeIf { !it.isNaN() }
             timings = PageTimings(num("ttfb"), num("fcp"), num("lcp"), num("dcl"), num("load"), num("cls"),
                 o.optInt("longTasks"), o.optDouble("longTaskMs", 0.0), num("transfer")?.toLong())
             changed.emit()
+            done?.invoke()
         }
     }
 

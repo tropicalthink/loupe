@@ -8,7 +8,7 @@ Native DevTools panels built for touch:
 • Sources — pretty printing, source maps, breakpoints
 • Application — localStorage, sessionStorage, cookies, IndexedDB, Cache Storage, service workers
 
-Performance, Memory and Security panels are native too; the bundled Chromium DevTools frontend adds Lighthouse. Device presets, dark mode, reduced motion, CPU and network throttling, cache disabling, blocked URLs, extra headers and request redirect/override rules are one tap away.
+Performance, Memory, Security and a one-tap page Audit are native too. Device presets, dark mode, reduced motion, CPU and network throttling, cache disabling, blocked URLs, extra headers and request redirect/override rules are one tap away.
 
 Browser features developers expect:
 

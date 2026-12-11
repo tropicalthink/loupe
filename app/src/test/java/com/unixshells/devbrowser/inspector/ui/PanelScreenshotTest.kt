@@ -152,6 +152,10 @@ class PanelScreenshotTest {
             findText(inspector) { it == "By growth" }?.performClick(); pump(400)
             shot(inspector, "12-memory")
 
+            inspector.show("audit"); pump(200)
+            session.audit.run(); waitUntil(40000) { session.audit.report != null && !session.audit.running }
+            shot(inspector, "13-audit")
+
             val tls = TestPages.startServer(https = true)
             try {
                 session.send("Page.navigate", jsonOf("url" to "https://127.0.0.1:" + tls.port + "/demo"))

@@ -34,6 +34,7 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
     val security = SecurityModel(this)
     val performance = PerformanceModel(this)
     val memory = MemoryModel(this)
+    val audit = AuditModel(this)
 
     /** Lets other components (emulation, request overrides) see raw events. */
     fun onEvent(hook: (String, JSONObject) -> Unit) { eventHooks += hook }

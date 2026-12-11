@@ -1034,7 +1034,7 @@ class MainActivity : AppCompatActivity(), TabListener {
     private val panels = listOf(
         "elements" to "Elements", "console" to "Console", "network" to "Network",
         "sources" to "Sources", "application" to "Application", "timeline" to "Performance",
-        "heap-profiler" to "Memory", "lighthouse" to "Lighthouse", "security" to "Security",
+        "heap-profiler" to "Memory", "audit" to "Audit", "security" to "Security",
     )
     private val panelChipViews = mutableMapOf<String, TextView>()
     private var devtoolsLoadedPageId: String? = null
@@ -1141,7 +1141,7 @@ class MainActivity : AppCompatActivity(), TabListener {
     }
 
     private fun openPanel(rawId: String) {
-        val id = if (rawId == "resources") "application" else rawId
+        val id = when (rawId) { "resources" -> "application"; "lighthouse" -> "audit"; else -> rawId }
         currentPanel = id
         if (!isDevToolsVisible) { showDevTools(); return }
         highlightPanel(id)
