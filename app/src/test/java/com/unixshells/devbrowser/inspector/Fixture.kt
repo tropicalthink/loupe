@@ -86,7 +86,13 @@ object TestPages {
           </script>
         </body></html>"""
 
-    fun startServer(): MockWebServer = MockWebServer().apply {
+    /** With [https] the server presents a self-signed certificate for 127.0.0.1. */
+    fun startServer(https: Boolean = false): MockWebServer = MockWebServer().apply {
+        if (https) {
+            val cert = okhttp3.tls.HeldCertificate.Builder().commonName("loupe.test")
+                .addSubjectAlternativeName("127.0.0.1").addSubjectAlternativeName("loupe.test").build()
+            useHttps(okhttp3.tls.HandshakeCertificates.Builder().heldCertificate(cert).build().sslSocketFactory(), false)
+        }
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 fun ok(type: String, body: String) = MockResponse().setHeader("Content-Type", type).setBody(body)
@@ -116,12 +122,12 @@ class Chrome private constructor(val process: Process, val pageWs: String) {
     fun stop() { process.destroy() }
 
     companion object {
-        fun start(port: Int): Chrome? {
+        fun start(port: Int, vararg extraArgs: String): Chrome? {
             val bin = listOf("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome").firstOrNull { File(it).exists() }
                 ?: return null
             val profile = File.createTempFile("cdp", "").apply { delete(); mkdirs() }
             val p = ProcessBuilder(bin, "--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=$port",
-                "--window-size=412,900", "--user-data-dir=${profile.absolutePath}", "about:blank").redirectErrorStream(true)
+                "--window-size=412,900", "--user-data-dir=${profile.absolutePath}", *extraArgs, "about:blank").redirectErrorStream(true)
                 .redirectOutput(File(profile, "log.txt")).start()
             for (i in 0 until 50) {
                 try {

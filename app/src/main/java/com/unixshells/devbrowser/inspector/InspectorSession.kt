@@ -31,6 +31,7 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
     val css = CssModel(this)
     val debugger = DebuggerModel(this)
     val storage = StorageModel(this)
+    val security = SecurityModel(this)
 
     /** Lets other components (emulation, request overrides) see raw events. */
     fun onEvent(hook: (String, JSONObject) -> Unit) { eventHooks += hook }
@@ -62,6 +63,7 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
                 network.onNavigated()
                 dom.onNavigated()
                 storage.onNavigated()
+                security.onNavigated()
                 navigated.emit()
             }
         }
@@ -73,6 +75,7 @@ class InspectorSession(wsUrl: String, private val post: (() -> Unit) -> Unit) {
             "CSS" -> css.onEvent(method, params)
             "Debugger" -> debugger.onEvent(method, params)
             "DOMStorage", "ServiceWorker" -> storage.onEvent(method, params)
+            "Security" -> security.onEvent(method, params)
         }
         eventHooks.forEach { it(method, params) }
     }

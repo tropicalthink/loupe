@@ -32,6 +32,7 @@ No laptop, no ADB, no root, no external machine required.
 - Network log with headers, bodies, timings, WebSocket frames, copy as cURL/fetch,
   replay and HAR-ish export
 - Sources, pretty printing, source maps and breakpoint debugging
+- Security panel: certificate, TLS parameters and every origin the page loads from
 - Application panel: localStorage, sessionStorage, cookies, IndexedDB, Cache Storage,
   service workers, clear origin data
 - Device presets, dark mode, reduced motion, CPU and network throttling, cache disable,

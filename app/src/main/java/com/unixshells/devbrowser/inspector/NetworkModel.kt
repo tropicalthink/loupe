@@ -32,6 +32,12 @@ class NetRequest(
     var errorText = ""
     var timing: JSONObject? = null
     var redirectedTo: String? = null
+    /** The protocol's verdict for the response: secure, insecure, neutral or unknown. */
+    var securityState = ""
+    /** The response's TLS and certificate details, when it came over TLS. */
+    var security: JSONObject? = null
+    /** "blockable" or "optionally-blockable" when the request is mixed content. */
+    var mixedContent = ""
     val wsFrames = mutableListOf<WsFrame>()
 
     val name: String get() {
@@ -117,6 +123,7 @@ class NetworkModel(private val session: InspectorSession) {
                 val r = NetRequest(id, req.optString("url"), req.optString("method", "GET"), p.optString("type", "Other"),
                     headers, req.optBoolean("hasPostData"), req.str("postData"), p.optDouble("timestamp"),
                     p.optDouble("wallTime"), initiator)
+                r.mixedContent = req.optString("mixedContentType")
                 byId[id] = r
                 requests += r
                 if (requests.size > LIMIT) { val gone = requests.removeAt(0); byId.remove(gone.id) }
@@ -177,6 +184,8 @@ class NetworkModel(private val session: InspectorSession) {
         r.fromCache = r.fromCache || resp.optBoolean("fromDiskCache") || resp.optBoolean("fromPrefetchCache")
         r.fromServiceWorker = resp.optBoolean("fromServiceWorker")
         r.timing = resp.obj("timing")
+        r.securityState = resp.optString("securityState")
+        r.security = resp.obj("securityDetails")
         resp.obj("headers")?.let { h -> h.keys().forEach { k -> r.responseHeaders[k] = h.optString(k) } }
         resp.obj("requestHeaders")?.let { h -> h.keys().forEach { k -> r.requestHeaders[k] = h.optString(k) } }
     }

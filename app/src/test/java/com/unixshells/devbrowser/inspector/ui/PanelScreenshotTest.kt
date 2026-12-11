@@ -67,7 +67,7 @@ class PanelScreenshotTest {
     }
 
     @Test fun panels() {
-        val chrome = Chrome.start(9343)
+        val chrome = Chrome.start(9343, "--ignore-certificate-errors")
         assumeTrue("Chromium not installed", chrome != null)
         val server = TestPages.startServer()
         try {
@@ -129,6 +129,15 @@ class PanelScreenshotTest {
             shot(inspector, "6-application")
             findText(inspector) { it == "IndexedDB" }?.performClick(); pump(800)
             shot(inspector, "7-application-idb")
+            val tls = TestPages.startServer(https = true)
+            try {
+                session.send("Page.navigate", jsonOf("url" to "https://127.0.0.1:" + tls.port + "/demo"))
+                waitUntil { session.pageUrl.startsWith("https://") }
+                inspector.show("security"); waitUntil { session.security.summary().page?.cert != null }; pump(500)
+                shot(inspector, "8-security")
+            } finally {
+                tls.shutdown()
+            }
             // The whole browser chrome: page area, DevTools sheet, bottom bar (layout only).
             val root = activity.layoutInflater.inflate(R.layout.activity_main, null)
             activity.setContentView(root)

@@ -9,7 +9,7 @@ import com.unixshells.devbrowser.ui.emptyState
 
 /** Hosts the native panels and points them at the active tab's session. */
 class InspectorView(context: Context, private val host: InspectorHost) : FrameLayout(context) {
-    companion object { val PANELS = listOf("elements", "console", "network", "sources", "application") }
+    companion object { val PANELS = listOf("elements", "console", "network", "sources", "application", "security") }
 
     private val panels = LinkedHashMap<String, Panel>()
     var current: String = "elements"
@@ -28,6 +28,7 @@ class InspectorView(context: Context, private val host: InspectorHost) : FrameLa
             "console" -> ConsolePanel(context, host)
             "network" -> NetworkPanel(context, host)
             "sources" -> SourcesPanel(context, host)
+            "security" -> SecurityPanel(context, host)
             else -> ApplicationPanel(context, host)
         }
         p.bind(session)
