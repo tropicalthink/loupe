@@ -6,6 +6,8 @@ import android.util.Log
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
+import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import kotlin.concurrent.thread
@@ -20,15 +22,30 @@ import kotlin.concurrent.thread
  */
 class CDPBridge(
     private val httpPort: Int = 9222,
-    private val wsPort: Int = 9223
+    private val wsPort: Int = 9223,
+    /** Also listen here (the phone's Tailscale address) so other devices can debug it. */
+    private val remoteAddress: InetAddress? = null
 ) {
     companion object {
         private const val TAG = "CDPBridge"
         private const val BUFFER_SIZE = 65536
+
+        /** The phone's Tailscale (CGNAT 100.64.0.0/10) IPv4 address, if the VPN is up. */
+        fun tailscaleAddress(): InetAddress? = try {
+            NetworkInterface.getNetworkInterfaces().toList()
+                .filter { it.isUp }
+                .flatMap { it.inetAddresses.toList() }
+                .firstOrNull { a ->
+                    val b = a.address
+                    b.size == 4 && (b[0].toInt() and 0xff) == 100 && (b[1].toInt() and 0xc0) == 64
+                }
+        } catch (e: Exception) {
+            null
+        }
     }
 
-    private var httpServer: ServerSocket? = null
-    private var wsServer: ServerSocket? = null
+    private val servers = java.util.concurrent.CopyOnWriteArrayList<ServerSocket>()
+
     private var socketName: String? = null
     @Volatile private var running = false
 
@@ -37,23 +54,27 @@ class CDPBridge(
         running = true
         Log.d(TAG, "Starting CDP bridge - HTTP:$httpPort WS:$wsPort socket:$socketName")
 
-        thread(name = "cdp-http", isDaemon = true) { runProxy(httpPort) }
-        thread(name = "cdp-ws", isDaemon = true) { runProxy(wsPort) }
+        val loopback = InetAddress.getByName("127.0.0.1")
+        thread(name = "cdp-http", isDaemon = true) { runProxy(httpPort, loopback) }
+        thread(name = "cdp-ws", isDaemon = true) { runProxy(wsPort, loopback) }
+        remoteAddress?.let { addr ->
+            thread(name = "cdp-remote", isDaemon = true) { runProxy(httpPort, addr) }
+        }
 
         Log.d(TAG, "CDP bridge started")
     }
 
     fun stop() {
         running = false
-        try { httpServer?.close() } catch (_: Exception) {}
-        try { wsServer?.close() } catch (_: Exception) {}
+        servers.forEach { try { it.close() } catch (_: Exception) {} }
+        servers.clear()
         Log.d(TAG, "CDP bridge stopped")
     }
 
-    private fun runProxy(port: Int) {
+    private fun runProxy(port: Int, bindAddress: InetAddress) {
         try {
-            val server = ServerSocket(port)
-            if (port == httpPort) httpServer = server else wsServer = server
+            val server = ServerSocket(port, 50, bindAddress)
+            servers.add(server)
             server.reuseAddress = true
             Log.d(TAG, "Proxy listening on port $port")
 

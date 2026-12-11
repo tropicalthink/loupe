@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#1a1a2e">
+    android:background="#17191E">
 
     <!-- Settings toolbar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:orientation="horizontal"
-        android:background="#0d0d1a"
+        android:background="#0E0F12"
         android:gravity="center_vertical"
         android:paddingStart="8dp"
         android:paddingEnd="8dp">
@@ -23,14 +24,14 @@
             android:src="@drawable/ic_back"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
-            android:tint="#aaaaaa"
+            app:tint="#9AA0A6"
             android:scaleType="centerInside" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Settings"
-            android:textColor="#e0e0e0"
+            android:textColor="#E8EAED"
             android:textSize="18sp"
             android:paddingStart="12dp" />
     </LinearLayout>
@@ -50,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Browsing"
-                android:textColor="#4fc3f7"
+                android:textColor="#5AB0FF"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:paddingBottom="8dp" />
@@ -60,7 +61,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="JavaScript"
-                android:textColor="#e0e0e0"
+                android:textColor="#E8EAED"
                 android:checked="true" />
 
             <Switch
@@ -68,22 +69,94 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Desktop mode by default"
-                android:textColor="#e0e0e0"
+                android:textColor="#E8EAED"
                 android:checked="true" />
+
+            <Switch
+                android:id="@+id/switchRemoteDebug"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Remote debugging over Tailscale"
+                android:textColor="#E8EAED"
+                android:checked="false" />
 
             <Switch
                 android:id="@+id/switchBlockImages"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Block images"
-                android:textColor="#e0e0e0"
+                android:textColor="#E8EAED"
+                android:checked="false" />
+
+            <Switch
+                android:id="@+id/switchThirdPartyCookies"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Block third-party cookies"
+                android:textColor="#E8EAED"
+                android:checked="false" />
+
+            <Switch
+                android:id="@+id/switchClearOnExit"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Clear cookies and storage on exit"
+                android:textColor="#E8EAED"
                 android:checked="false" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#333355"
+                android:background="#2A2E36"
                 android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp" />
+
+            <!-- Search -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Search engine"
+                android:textColor="#5AB0FF"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:paddingBottom="8dp" />
+
+            <Spinner
+                android:id="@+id/searchEngineSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/url_bar_bg"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp" />
+
+            <EditText
+                android:id="@+id/editSearchEngineCustom"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/url_bar_bg"
+                android:textColor="#E8EAED"
+                android:textColorHint="#6B7078"
+                android:textSize="12sp"
+                android:hint="https://searx.example.com/search?q=%s"
+                android:singleLine="true"
+                android:inputType="textUri"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Custom template: %s is replaced with the query"
+                android:textColor="#6B7078"
+                android:textSize="11sp"
+                android:paddingTop="4dp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#2A2E36"
+                android:layout_marginTop="16dp"
                 android:layout_marginBottom="16dp" />
 
             <!-- User Agent -->
@@ -91,7 +164,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Custom User Agent (leave empty for default)"
-                android:textColor="#4fc3f7"
+                android:textColor="#5AB0FF"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:paddingBottom="8dp" />
@@ -101,8 +174,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:background="@drawable/url_bar_bg"
-                android:textColor="#e0e0e0"
-                android:textColorHint="#666666"
+                android:textColor="#E8EAED"
+                android:textColorHint="#6B7078"
                 android:textSize="12sp"
                 android:hint="Default user agent"
                 android:singleLine="true"
@@ -112,7 +185,7 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#333355"
+                android:background="#2A2E36"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="16dp" />
 
@@ -121,7 +194,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="DevTools Ports"
-                android:textColor="#4fc3f7"
+                android:textColor="#5AB0FF"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:paddingBottom="8dp" />
@@ -142,7 +215,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="CDP HTTP Port"
-                        android:textColor="#aaaaaa"
+                        android:textColor="#9AA0A6"
                         android:textSize="12sp"
                         android:paddingBottom="4dp" />
 
@@ -151,7 +224,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="36dp"
                         android:background="@drawable/url_bar_bg"
-                        android:textColor="#e0e0e0"
+                        android:textColor="#E8EAED"
                         android:textSize="13sp"
                         android:inputType="number"
                         android:paddingStart="12dp"
@@ -169,7 +242,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="CDP WebSocket Port"
-                        android:textColor="#aaaaaa"
+                        android:textColor="#9AA0A6"
                         android:textSize="12sp"
                         android:paddingBottom="4dp" />
 
@@ -178,7 +251,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="36dp"
                         android:background="@drawable/url_bar_bg"
-                        android:textColor="#e0e0e0"
+                        android:textColor="#E8EAED"
                         android:textSize="13sp"
                         android:inputType="number"
                         android:paddingStart="12dp"
@@ -189,15 +262,15 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Restart app after changing ports"
-                android:textColor="#666666"
+                android:text="Restart the app after changing ports or remote debugging"
+                android:textColor="#6B7078"
                 android:textSize="11sp"
                 android:paddingTop="4dp" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#333355"
+                android:background="#2A2E36"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="16dp" />
 
@@ -206,7 +279,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Clear Data"
-                android:textColor="#4fc3f7"
+                android:textColor="#5AB0FF"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:paddingBottom="8dp" />
@@ -216,8 +289,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:text="Clear Cache"
-                android:textColor="#e0e0e0"
-                android:backgroundTint="#333355"
+                android:textColor="#E8EAED"
+                android:backgroundTint="#2A2E36"
                 android:layout_marginBottom="8dp" />
 
             <Button
@@ -225,8 +298,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:text="Clear Cookies"
-                android:textColor="#e0e0e0"
-                android:backgroundTint="#333355"
+                android:textColor="#E8EAED"
+                android:backgroundTint="#2A2E36"
                 android:layout_marginBottom="8dp" />
 
             <Button
@@ -234,14 +307,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:text="Clear History"
-                android:textColor="#e0e0e0"
-                android:backgroundTint="#333355"
+                android:textColor="#E8EAED"
+                android:backgroundTint="#2A2E36"
                 android:layout_marginBottom="8dp" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#333355"
+                android:background="#2A2E36"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp" />
 
@@ -249,23 +322,24 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Developer Tools Browser"
-                android:textColor="#aaaaaa"
+                android:text="Loupe"
+                android:textColor="#9AA0A6"
                 android:textSize="13sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="by Unix Shells"
-                android:textColor="#666666"
+                android:textColor="#6B7078"
                 android:textSize="12sp"
                 android:paddingTop="2dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="v1.0.0"
-                android:textColor="#666666"
+                android:id="@+id/versionText"
+                android:text="v0.2.0"
+                android:textColor="#6B7078"
                 android:textSize="12sp"
                 android:paddingTop="2dp" />
 

@@ -19,6 +19,16 @@ class SettingsActivity : AppCompatActivity() {
         setupViews()
     }
 
+    override fun onPause() {
+        super.onPause()
+        prefs.edit()
+            .putString("search_engine_custom",
+                findViewById<EditText>(R.id.editSearchEngineCustom).text.toString().trim())
+            .putString("custom_user_agent",
+                findViewById<EditText>(R.id.editUserAgent).text.toString().trim())
+            .apply()
+    }
+
     private fun setupViews() {
         val btnBack = findViewById<ImageButton>(R.id.settingsBack)
         btnBack.setOnClickListener { finish() }
@@ -44,6 +54,42 @@ class SettingsActivity : AppCompatActivity() {
             prefs.edit().putBoolean("block_images", checked).apply()
         }
 
+        val switchThirdPartyCookies = findViewById<Switch>(R.id.switchThirdPartyCookies)
+        switchThirdPartyCookies.isChecked = prefs.getBoolean("block_third_party_cookies", false)
+        switchThirdPartyCookies.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("block_third_party_cookies", checked).apply()
+        }
+
+        val switchClearOnExit = findViewById<Switch>(R.id.switchClearOnExit)
+        switchClearOnExit.isChecked = prefs.getBoolean("clear_on_exit", false)
+        switchClearOnExit.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("clear_on_exit", checked).apply()
+        }
+
+        // Search engine
+        val engines = UrlInput.SEARCH_ENGINES
+        val spinner = findViewById<Spinner>(R.id.searchEngineSpinner)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            engines.map { it.label })
+        val savedEngine = prefs.getString("search_engine", "google") ?: "google"
+        spinner.setSelection(engines.indexOfFirst { it.key == savedEngine }.coerceAtLeast(0), false)
+        val editSearch = findViewById<EditText>(R.id.editSearchEngineCustom)
+        editSearch.setText(prefs.getString("search_engine_custom", ""))
+        editSearch.isEnabled = savedEngine == "custom"
+        editSearch.setOnFocusChangeListener { _, focused ->
+            if (!focused) prefs.edit()
+                .putString("search_engine_custom", editSearch.text.toString().trim()).apply()
+        }
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?,
+                                        position: Int, id: Long) {
+                val key = engines.getOrNull(position)?.key ?: "google"
+                prefs.edit().putString("search_engine", key).apply()
+                editSearch.isEnabled = key == "custom"
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
         // Custom user agent
         val editUa = findViewById<EditText>(R.id.editUserAgent)
         editUa.setText(prefs.getString("custom_user_agent", ""))
@@ -65,10 +111,21 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnClearHistory).setOnClickListener {
-            val historyPrefs = getSharedPreferences("devbrowser_history", Context.MODE_PRIVATE)
-            historyPrefs.edit().clear().apply()
+            Store.get(this).clearHistory()
             Toast.makeText(this, "History cleared", Toast.LENGTH_SHORT).show()
         }
+
+        val switchRemote = findViewById<android.widget.Switch>(R.id.switchRemoteDebug)
+        switchRemote.isChecked = prefs.getBoolean("remote_debugging", false)
+        switchRemote.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("remote_debugging", checked).apply()
+            Toast.makeText(this,
+                if (checked) "Restart the app. Devices on your tailnet will be able to debug this browser."
+                else "Restart the app to stop remote debugging", Toast.LENGTH_LONG).show()
+        }
+        findViewById<android.widget.TextView>(R.id.versionText).text = try {
+            "v" + packageManager.getPackageInfo(packageName, 0).versionName
+        } catch (e: Exception) { "" }
 
         // DevTools ports
         val editHttpPort = findViewById<EditText>(R.id.editCdpHttpPort)

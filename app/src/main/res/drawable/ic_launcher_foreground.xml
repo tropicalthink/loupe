@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Loupe: a lens over </>. Keyline-safe inside the 66dp adaptive-icon circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Terminal bracket: < /> icon -->
-    <path
-        android:fillColor="#4fc3f7"
-        android:pathData="M38,42L26,54l12,12l3,-3l-9,-9l9,-9z" />
-    <path
-        android:fillColor="#4fc3f7"
-        android:pathData="M70,42l12,12l-12,12l-3,-3l9,-9l-9,-9z" />
-    <path
-        android:fillColor="#81d4fa"
-        android:pathData="M50,40h4l-6,28h-4z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M60.5,60.5 L71,71" android:strokeColor="#5AB0FF" android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path android:pathData="M48,31 a17,17 0 1,1 0,34 a17,17 0 1,1 0,-34" android:fillColor="#1F2228" />
+    <path android:pathData="M48,31 a17,17 0 1,1 0,34 a17,17 0 1,1 0,-34" android:strokeColor="#E8EAED" android:strokeWidth="5.5" />
+    <path android:pathData="M43.5,42.5 L38,48 L43.5,53.5 M52.5,42.5 L58,48 L52.5,53.5 M49.6,41 L46.4,55" android:strokeColor="#5AB0FF" android:strokeWidth="3"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

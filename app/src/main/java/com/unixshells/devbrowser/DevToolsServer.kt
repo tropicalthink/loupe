@@ -16,7 +16,18 @@ import java.io.IOException
 class DevToolsServer(
     private val context: Context,
     port: Int = 9224
-) : NanoHTTPD(port) {
+) : NanoHTTPD("127.0.0.1", port) {
+
+    /**
+     * Path prefix that changes on every install. Assets under it are cached for a year,
+     * so DevTools opens fast after the first time without ever serving stale files.
+     */
+    val versionPrefix: String by lazy {
+        val t = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        } catch (e: Exception) { 0L }
+        "/v$t"
+    }
 
     // Constants are in the companion object at the bottom of the class
 
@@ -31,7 +42,8 @@ class DevToolsServer(
 
     override fun serve(session: IHTTPSession): Response {
         var uri = session.uri
-        Log.d(TAG, "Request: $uri")
+        val versioned = uri.startsWith("$versionPrefix/")
+        if (versioned) uri = uri.removePrefix(versionPrefix)
 
         // Default entry point
         if (uri == "/" || uri.isEmpty()) {
@@ -40,7 +52,13 @@ class DevToolsServer(
 
         // If we have bundled assets, serve them
         if (hasBundledAssets) {
-            return serveBundled(uri, session)
+            val resp = serveBundled(uri, session)
+            if (versioned && resp.status == Response.Status.OK && !uri.endsWith(".html")) {
+                resp.addHeader("Cache-Control", "public, max-age=31536000, immutable")
+            } else {
+                resp.addHeader("Cache-Control", "no-cache")
+            }
+            return resp
         }
 
         // Otherwise redirect to hosted DevTools
@@ -54,7 +72,15 @@ class DevToolsServer(
             val inputStream = context.assets.open(assetPath)
             val mimeType = getMimeType(uri)
 
-            newChunkedResponse(Response.Status.OK, mimeType, inputStream)
+            if (uri.endsWith(".html")) {
+                val html = inputStream.bufferedReader().use { it.readText() }
+                    .replaceFirst("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">$MOBILE_HEAD")
+                    // Allow connecting to remote targets (Node --inspect, Chrome on another machine).
+                    .replace("connect-src data:", "connect-src ws: wss: http: https: data:")
+                newFixedLengthResponse(Response.Status.OK, mimeType, html)
+            } else {
+                newChunkedResponse(Response.Status.OK, mimeType, inputStream)
+            }
         } catch (e: IOException) {
             // Try as directory index
             try {
@@ -71,6 +97,13 @@ class DevToolsServer(
     companion object {
         private const val TAG = "DevToolsServer"
         private const val DEVTOOLS_ASSETS_PATH = "devtools_frontend"
+
+        /** Lays DevTools out at phone width instead of a shrunken 980px desktop page. */
+        private const val MOBILE_HEAD =
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\">" +
+            "<link rel=\"stylesheet\" href=\"devbrowser_mobile.css\">" +
+            "<script src=\"devbrowser_mobile.js\"></script>" +
+            "<script type=\"module\" src=\"devbrowser_bridge.js\"></script>"
         private const val HOSTED_DEVTOOLS_BASE =
             "https://chrome-devtools-frontend.appspot.com/serve/file/@main"
 
@@ -93,8 +126,8 @@ class DevToolsServer(
                     <meta name="viewport" content="width=device-width, initial-scale=1">
                     <style>
                         body {
-                            background: #1e1e2e;
-                            color: #cdd6f4;
+                            background: #17191E;
+                            color: #E8EAED;
                             font-family: -apple-system, sans-serif;
                             display: flex;
                             align-items: center;
@@ -104,9 +137,9 @@ class DevToolsServer(
                             text-align: center;
                         }
                         .container { padding: 20px; }
-                        h2 { color: #4fc3f7; font-size: 18px; }
+                        h2 { color: #5AB0FF; font-size: 18px; }
                         p { color: #888; font-size: 14px; line-height: 1.6; }
-                        a { color: #4fc3f7; }
+                        a { color: #5AB0FF; }
                         .loading { font-size: 24px; margin-bottom: 16px; }
                     </style>
                 </head>
