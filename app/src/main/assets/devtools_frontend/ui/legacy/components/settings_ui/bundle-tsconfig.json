@@ -1,1 +1,0 @@
-{"compilerOptions":{"composite":true,"outDir":".","baseUrl":".","rootDir":"../../../../../../../../../../../third_party/devtools-frontend/src/front_end/ui/legacy/components/settings_ui"},"files":["../../../../../../../../../../../third_party/devtools-frontend/src/front_end/ui/legacy/components/settings_ui/settings_ui.ts"],"references":[{"path":"./settings_ui-tsconfig.json"}]}

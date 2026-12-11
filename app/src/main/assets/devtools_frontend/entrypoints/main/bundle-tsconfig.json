@@ -1,1 +1,0 @@
-{"compilerOptions":{"composite":true,"outDir":".","baseUrl":".","rootDir":"../../../../../../../../../third_party/devtools-frontend/src/front_end/entrypoints/main"},"files":["../../../../../../../../../third_party/devtools-frontend/src/front_end/entrypoints/main/main.ts"],"references":[{"path":"./css_files-tsconfig.json"},{"path":"./main-tsconfig.json"}]}

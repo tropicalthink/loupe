@@ -1,1 +1,0 @@
-{"compilerOptions":{"composite":true,"outDir":".","baseUrl":".","rootDir":"../../../../../../../../../third_party/devtools-frontend/src/front_end/models/geometry"},"files":["../../../../../../../../../third_party/devtools-frontend/src/front_end/models/geometry/geometry.ts"],"references":[{"path":"./geometry-tsconfig.json"}]}
