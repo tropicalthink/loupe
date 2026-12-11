@@ -16,3 +16,8 @@ fastlane/play-store-credentials.json
 fastlane/report.xml
 fastlane/README.md
 
+.claude/settings.local.json
+
+# Written by heed init: these hold paths on this machine, so every clone has its own.
+/.mcp.json
+/opencode.json

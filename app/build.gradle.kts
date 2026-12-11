@@ -19,10 +19,10 @@ android {
 
     defaultConfig {
         applicationId = "com.unixshells.devbrowser"
-        minSdk = 35
+        minSdk = 34
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.0"
+        versionCode = 6
+        versionName = "0.4.0"
     }
 
     signingConfigs {
@@ -60,6 +60,11 @@ android {
         jvmTarget = "17"
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+    }
+
 }
 
 // DevTools frontend is pre-built from Chromium source and checked into
@@ -79,5 +84,17 @@ dependencies {
     // NanoHTTPD for local HTTP server (serves DevTools frontend)
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("org.nanohttpd:nanohttpd-websocket:2.3.1")
+
+    // WebSocket client for the app's own CDP session (emulation, screenshots, overrides)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+
+    // JVM tests drive the inspector models against a real headless Chromium.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    // Renders the native panels to PNGs on the JVM (no emulator needed).
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
 
 }
