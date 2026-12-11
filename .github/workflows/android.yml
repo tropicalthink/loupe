@@ -18,7 +18,7 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
+      # The runner image ships the Android SDK; Gradle fetches any missing platform itself.
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain
