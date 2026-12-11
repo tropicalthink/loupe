@@ -1,19 +1,34 @@
-Developer Tools Browser gives you real Chrome DevTools running entirely on your Android device. No laptop, no ADB, no external device needed.
+Loupe is a developer browser that runs on your Android phone. It gives you real DevTools on-device — no laptop, no ADB, no root, no external machine required.
 
-Browse any website and instantly open a full DevTools panel — Elements, Console, Sources, Network, Performance, Lighthouse, and everything else you'd expect from Chrome DevTools on desktop.
+Native DevTools panels built for touch:
 
-How it works: two WebViews run side by side. One is your browser, the other runs the real Chrome DevTools frontend built from Chromium source. A local proxy bridges them via the Chrome DevTools Protocol. Everything runs on-device.
+• Elements — inspect, edit HTML and CSS, box model, element picker
+• Console — object inspection, autocomplete, live expressions
+• Network — headers, bodies, timings, WebSocket frames, replay, copy as cURL or fetch
+• Sources — pretty printing, source maps, breakpoints
+• Application — localStorage, sessionStorage, cookies, IndexedDB, Cache Storage, service workers
 
-Features:
-• Full Chrome DevTools — Elements, Console, Network, Sources, Performance, Application, Lighthouse, and more
-• Inspect and edit HTML/CSS in real time
-• Debug JavaScript with the Console
-• Monitor network requests
-• Desktop and mobile user-agent modes
-• Multiple tabs
-• Find in page
-• Dock DevTools to bottom or right
+The bundled Chromium DevTools frontend adds Performance, Memory, Lighthouse and Security. Device presets, dark mode, reduced motion, CPU and network throttling, cache disabling, blocked URLs, extra headers and request redirect/override rules are one tap away.
 
-Built for developers who code on Android — the missing piece between your terminal, your editor, and your browser.
+Browser features developers expect:
 
-By Unix Shells
+• Tabs with previews, search, reordering and close-all
+• History, bookmarks and downloads managers
+• Private window in an isolated process, cleared on exit
+• Camera, microphone and geolocation permissions
+• Self-signed certificate proceed flow for local dev servers
+• HTTP basic auth, file uploads, fullscreen video
+• Configurable search engine with custom templates
+• Find in page, text zoom, desktop and mobile user agents
+• Block images and third-party cookies, clear data on exit
+
+Built for development on Android:
+
+• Remote debugging over Tailscale or adb for desktop Chrome
+• Auto-reload when local files change
+• Termux integration: run shell commands from the omnibox
+• Chrome extension host with a Web Store install flow
+
+Loupe is the missing piece between your terminal, your editor and your browser.
+
+By Unix Shells.

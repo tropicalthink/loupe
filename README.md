@@ -1,36 +1,119 @@
-# Developer Tools Browser by Unix Shells
+# Loupe
 
-A browser for Android with built-in Chrome DevTools. Built for developers who code on Android.
+A developer browser for Android, by Unix Shells.
 
-## What this is
+Loupe gives you real browser DevTools on your phone: native Elements, Console, Network,
+Sources and Application panels for the everyday work, plus the full Chromium DevTools
+frontend for Performance, Memory, Lighthouse and Security. Everything runs on-device.
+No laptop, no ADB, no root, no external machine required.
 
-An Android browser that gives you real Chrome DevTools — Elements, Console, Network, Sources, Performance, Lighthouse, and everything else — running entirely on your phone. No laptop required.
+## What it does
 
-## Why
+**Browsing**
+- Multiple tabs with page previews, search, reordering and close-all
+- Omnibox over tabs, history, bookmarks, dev servers and commands
+- History and bookmarks manager with JSON import/export
+- Native downloads manager with live progress
+- Print or export any page as PDF
+- Friendly offline/error page with retry
+- Fullscreen video, camera/microphone/geolocation permissions, HTTP auth, self-signed
+  certificate proceed flow, file uploads
+- Private window in an isolated process and WebView data directory, cleared on exit
+- Desktop/mobile user agent, custom user agent, text zoom, find in page
+- Block images, block third-party cookies, clear cookies and storage on exit
+- Configurable search engine, including a custom `%s` template
 
-Android can run a terminal. It can run code editors and dev servers. But it can't do desktop browsing with developer tools. This is that missing piece.
+**Developer tools**
+- Inspect elements, edit HTML/CSS, box model, highlight and element picker
+- Console with object inspection, autocomplete and live expressions
+- Network log with headers, bodies, timings, WebSocket frames, copy as cURL/fetch,
+  replay and HAR-ish export
+- Sources, pretty printing, source maps and breakpoint debugging
+- Application panel: localStorage, sessionStorage, cookies, IndexedDB, Cache Storage,
+  service workers, clear origin data
+- Device presets, dark mode, reduced motion, CPU and network throttling, cache disable,
+  blocked URLs, extra headers, request redirect/override rules
+- Remote debugging over Tailscale or `adb forward` for Chrome DevTools on another machine
+- Auto-reload when local files change
+- Termux integration: run shell commands from the omnibox with `$ command`
+- Chrome extension host (MV3-ish) with a Web Store install flow
 
-## How it works
+**Private window**
+- Runs in a dedicated `:private` process and a separate WebView data directory
+- Cookies, storage, cache, form data and auth are cleared on launch and exit
+- `FLAG_SECURE`: no screenshots or recents previews
+- No DevTools or extensions inside private mode by design; use "Open in normal browser"
+  when you need to debug
 
-Two WebViews: one is your browser, the other runs the real Chrome DevTools frontend (built from Chromium source). A local TCP proxy bridges them via the Chrome DevTools Protocol. No root, no ADB, no external device needed.
+## Architecture
+
+- `MainActivity` hosts browser tabs and the native inspector panels.
+- `TabManager` owns WebViews, sessions, permissions, popups and downloads.
+- `inspector/` is a native DevTools client using the Chrome DevTools Protocol over a
+  local WebSocket (`Cdp.kt`).
+- A local proxy (`CDPBridge.kt`) exposes the WebViews over HTTP/WebSocket, so desktop
+  Chrome can attach.
+- `DevToolsServer.kt` serves the bundled Chromium DevTools frontend for the panels that
+  are not native.
+- `ext/` is the extension runtime: manifest handling, content scripts, background pages,
+  storage, tabs, runtime messaging and declarativeNetRequest.
+- `PrivateActivity` runs in `:private` with `WebView.setDataDirectorySuffix("private")`.
 
 ## Build
 
+Requirements: JDK 17 and Android SDK (API 35). The DevTools frontend is prebuilt in
+`app/src/main/assets/devtools_frontend/`; rebuild it with `./scripts/copy-devtools.sh`
+if you change Chromium versions.
+
+```sh
+# If java is not on PATH, use Android Studio's bundled JBR:
+export JAVA_HOME="$HOME/android-studio/jbr"
+export PATH="$JAVA_HOME/bin:$PATH"
+
+./gradlew :app:assembleDebug
+# app/build/outputs/apk/debug/app-debug.apk
+
+./gradlew :app:testDebugUnitTest
 ```
-# First time: build the DevTools frontend from Chromium source
-./scripts/copy-devtools.sh
 
-# Build the APK
-./gradlew assembleDebug
+Inspector tests drive a real headless Chromium when one is installed and skip otherwise.
+`PanelScreenshotTest` renders each native panel to `app/build/screens/` on the JVM.
 
-# Output: app/build/outputs/apk/debug/app-debug.apk
-```
+## Keyboard shortcuts
 
-Requires JDK 17 and Android SDK (API 35).
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+T` / `Ctrl+N` | New tab |
+| `Ctrl+Shift+N` | New private window |
+| `Ctrl+W` | Close tab |
+| `Ctrl+Shift+T` | Reopen closed tab |
+| `Ctrl+L` / `Ctrl+K` | Omnibox |
+| `Ctrl+R` / `F5` | Reload |
+| `Ctrl+Shift+R` | Hard reload |
+| `Ctrl+F` | Find in page |
+| `Ctrl+Shift+I` / `F12` | Toggle DevTools |
+| `Ctrl+Shift+C` | Inspect element |
+| `Ctrl+Shift+P` | Command palette |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next/previous tab |
+| `Ctrl+1` … `Ctrl+9` | Switch tab |
+| `Ctrl+H` | History |
+| `Ctrl+Shift+O` | Bookmarks |
+| `Ctrl+J` | Downloads |
+| `Ctrl+D` | Bookmark page |
+| `Alt+Left` / `Alt+Right` | Back/forward |
+| `Ctrl+±` / `Ctrl+0` | Text zoom |
+
+## Limitations
+
+- Private mode has no DevTools or extensions (separate process).
+- WebView does not expose WebUSB, WebSerial or WebBluetooth.
+- Some desktop-only DevTools panels depend on features the Android WebView protocol
+  does not implement.
 
 ## License
 
-MIT. See [NOTICE](NOTICE) for third-party licenses (Chromium DevTools, NanoHTTPD, AndroidX).
+MIT. See [NOTICE](NOTICE) for third-party licenses (Chromium DevTools, NanoHTTPD,
+AndroidX).
 
 ## By
 

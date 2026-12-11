@@ -1,1 +1,1 @@
-Developer Tools Browser
+Loupe: Developer Browser

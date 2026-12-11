@@ -1,1 +1,1 @@
-Browser with built-in Chrome DevTools. Inspect and debug on your phone.
+Developer browser with native DevTools, private tabs and extensions.
